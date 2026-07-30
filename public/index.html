@@ -18,13 +18,18 @@
 
     :root {
       color-scheme: dark;
-      --panel-bg: rgba(23, 23, 23, 0.85);
-      --panel-border: rgba(62, 207, 142, 0.25);
-      --panel-fg: #EDEDED;
-      --accent: #3ECF8E;
-      --accent-hover: #2FB379;
-      --muted: #A1A1AA;
-      --bg-dark: #121212;
+      --panel-bg: rgba(14, 18, 24, 0.8);
+      --panel-border: rgba(62, 207, 142, 0.24);
+      --panel-fg: #f4f7fb;
+      --accent: #3ecf8e;
+      --accent-hover: #2fb379;
+      --muted: #9aa4b2;
+      --bg-dark: #06080c;
+      --shadow-strong: 0 16px 48px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
     }
 
     html,
@@ -32,7 +37,8 @@
       height: 100%;
       margin: 0;
       font-family: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg-dark);
+      background: radial-gradient(circle at top left, rgba(62, 207, 142, 0.18), transparent 32%), var(--bg-dark);
+      color: var(--panel-fg);
     }
 
     #app {
@@ -56,35 +62,129 @@
       filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
     }
 
-    #statusBar {
+    #appHeader {
       position: absolute;
       top: 24px;
       left: 24px;
       z-index: 1000;
-      padding: 16px 20px;
-      border-radius: 12px;
-      background: var(--panel-bg);
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(8, 11, 16, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: var(--shadow-strong);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #4ad0a5);
+      color: #05110b;
+      font-size: 1rem;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(62, 207, 142, 0.24);
+    }
+
+    .app-brand h1 {
+      margin: 0 0 2px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .app-brand p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+      max-width: 280px;
+    }
+
+    #statusBar {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      z-index: 1000;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: rgba(8, 11, 16, 0.72);
       color: var(--panel-fg);
-      min-width: 260px;
-      border: 1px solid var(--panel-border);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      transition: all 0.3s ease;
+      min-width: 280px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: var(--shadow-strong);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: all 0.25s ease;
+    }
+
+    #statusBar[data-state="success"] {
+      border-color: rgba(62, 207, 142, 0.3);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(62, 207, 142, 0.12);
+    }
+
+    #statusBar[data-state="warning"] {
+      border-color: rgba(255, 188, 74, 0.28);
+    }
+
+    .status-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #6b7280;
+      box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.05);
+      flex-shrink: 0;
+    }
+
+    .status-dot[data-state="success"] {
+      background: var(--accent);
+      box-shadow: 0 0 0 6px rgba(62, 207, 142, 0.16);
+    }
+
+    .status-dot[data-state="warning"] {
+      background: #fbbf24;
+      box-shadow: 0 0 0 6px rgba(251, 191, 36, 0.16);
     }
 
     #statusBar strong {
       display: block;
-      margin-bottom: 6px;
-      font-size: 1.05rem;
+      font-size: 0.98rem;
       font-weight: 700;
-      color: var(--accent);
+      color: var(--panel-fg);
     }
 
     #statusBar small {
+      display: block;
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 500;
+      line-height: 1.5;
+    }
+
+    .status-meta {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.7);
     }
 
     #authPanel {
@@ -98,33 +198,85 @@
 
     #authCard {
       pointer-events: auto;
-      width: min(90vw, 300px);
-      padding: 24px;
-      border-radius: 16px;
-      background: var(--panel-bg);
+      width: min(92vw, 320px);
+      padding: 20px;
+      border-radius: 18px;
+      background: rgba(8, 11, 16, 0.74);
       color: var(--panel-fg);
-      border: 1px solid var(--panel-border);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
-      text-align: center;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: var(--shadow-strong);
+      text-align: left;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 12px;
+    }
+
+    .auth-card-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    .auth-icon {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(62, 207, 142, 0.2), rgba(62, 207, 142, 0.05));
+      color: var(--accent);
+      font-size: 1rem;
+      font-weight: 700;
+      border: 1px solid rgba(62, 207, 142, 0.2);
+    }
+
+    .auth-copy h2 {
+      margin: 0 0 4px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .auth-copy p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.45;
     }
 
     #signedInName {
-      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 0.96rem;
       font-weight: 700;
       color: var(--panel-fg);
     }
 
+    #signedInName img {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    #signedInName div {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
     #signedInName span {
-      display: block;
       color: var(--muted);
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       font-weight: 500;
-      margin-top: 4px;
     }
 
     #authCard a,
@@ -133,11 +285,11 @@
       align-items: center;
       justify-content: center;
       border: 0;
-      border-radius: 8px;
-      padding: 12px 20px;
+      border-radius: 10px;
+      padding: 11px 14px;
       font-family: inherit;
       font-weight: 700;
-      font-size: 1rem;
+      font-size: 0.95rem;
       text-decoration: none;
       cursor: pointer;
       transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -145,11 +297,13 @@
 
     #loginLink {
       background: var(--accent);
-      color: #000;
+      color: #04110a;
+      box-shadow: 0 10px 24px rgba(62, 207, 142, 0.16);
     }
 
     #loginLink:hover {
       background: var(--accent-hover);
+      transform: translateY(-1px);
     }
 
     #logoutButton {
@@ -166,12 +320,42 @@
     @keyframes floatIn {
       from {
         opacity: 0;
-        transform: translateY(20px) scale(0.95);
+        transform: translateY(16px) scale(0.98);
       }
 
       to {
         opacity: 1;
         transform: translateY(0) scale(1);
+      }
+    }
+
+    @media (max-width: 720px) {
+      #appHeader {
+        top: 16px;
+        left: 16px;
+        right: 16px;
+      }
+
+      .app-brand {
+        width: 100%;
+      }
+
+      #statusBar {
+        top: auto;
+        bottom: 180px;
+        left: 16px;
+        right: 16px;
+        min-width: auto;
+      }
+
+      #authPanel {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+      }
+
+      #authCard {
+        width: 100%;
       }
     }
   </style>
@@ -181,13 +365,34 @@
   <div id="app">
     <div id="map"></div>
 
-    <div id="statusBar">
-      <strong id="statusTitle">Checking authentication...</strong>
+    <div id="appHeader">
+      <div class="app-brand">
+        <span class="brand-mark">●</span>
+        <div>
+          <h1>Live Location</h1>
+          <p>See nearby people and share your position in real time.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="statusBar" data-state="neutral">
+      <div class="status-heading">
+        <span id="statusDot" class="status-dot" data-state="neutral"></span>
+        <strong id="statusTitle">Checking authentication...</strong>
+      </div>
       <small id="statusText">Please wait.</small>
+      <div id="statusMeta" class="status-meta">Preparing your session</div>
     </div>
 
     <div id="authPanel" hidden>
       <div id="authCard">
+        <div class="auth-card-header">
+          <div class="auth-icon">◎</div>
+          <div class="auth-copy">
+            <h2>Location sharing</h2>
+            <p id="authHint">Sign in to share your live location with others.</p>
+          </div>
+        </div>
         <a id="loginLink" href="/auth/google">Login with Google</a>
         <div id="signedInName" hidden></div>
         <button id="logoutButton" type="button" hidden>Logout</button>
@@ -199,13 +404,17 @@
   <script src="/socket.io/socket.io.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
+      const statusBar = document.getElementById("statusBar");
       const statusTitle = document.getElementById("statusTitle");
       const statusText = document.getElementById("statusText");
+      const statusDot = document.getElementById("statusDot");
+      const statusMeta = document.getElementById("statusMeta");
       const authPanel = document.getElementById("authPanel");
       const authCard = document.getElementById("authCard");
       const loginLink = document.getElementById("loginLink");
       const logoutButton = document.getElementById("logoutButton");
       const signedInName = document.getElementById("signedInName");
+      const authHint = document.getElementById("authHint");
 
       const map = L.map("map").setView([0, 0], 2);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -230,9 +439,21 @@
       let locationTimer = null;
       let locationInFlight = false;
 
-      function setStatus(title, text) {
+      function setStatus(title, text, state = "neutral", meta = null) {
         statusTitle.textContent = title;
         statusText.textContent = text;
+        statusBar.dataset.state = state;
+        statusDot.dataset.state = state;
+
+        if (meta) {
+          statusMeta.textContent = meta;
+        } else if (state === "success") {
+          statusMeta.textContent = "Live updates enabled";
+        } else if (state === "warning") {
+          statusMeta.textContent = "Waiting for permission";
+        } else {
+          statusMeta.textContent = "Public view mode";
+        }
       }
 
       function buildPopup(location) {
@@ -258,7 +479,7 @@
           return;
         }
 
-        const newMarker = L.marker(latlng, {icon}).addTo(map);
+        const newMarker = L.marker(latlng, { icon }).addTo(map);
         newMarker.bindPopup(buildPopup(location));
         markers.set(location.userId, newMarker);
       }
@@ -296,7 +517,7 @@
 
       function startSendingLocation() {
         if (!navigator.geolocation) {
-          setStatus("Geolocation unavailable", "Your browser does not support location sharing.");
+          setStatus("Geolocation unavailable", "Your browser does not support location sharing.", "warning", "Browser limitation");
           return;
         }
 
@@ -344,7 +565,7 @@
                 message = "Location request timed out.";
               }
 
-              setStatus("Location sharing paused", message);
+              setStatus("Location sharing paused", message, "warning", "Waiting for permission");
             },
             {
               enableHighAccuracy: true,
@@ -359,27 +580,27 @@
       }
 
       function connectSocket() {
-        socket = io({withCredentials: true});
+        socket = io({ withCredentials: true });
 
         socket.on("connect", () => {
           if (currentUser) {
-            setStatus("Location sharing active", "Your location is being shared.");
+            setStatus("Location sharing active", "Your location is being shared.", "success", "Live updates enabled");
             if (!locationTimer) {
               startSendingLocation();
             }
           } else {
-            setStatus("Connected (view only)", "You are viewing others' public locations.");
+            setStatus("Connected (view only)", "You are viewing others' public locations.", "neutral", "Public view mode");
           }
         });
 
         socket.on("connect_error", (error) => {
           console.error("Socket connection error:", error);
-          setStatus("Socket connection failed", "Please refresh or sign in again.");
+          setStatus("Socket connection failed", "Please refresh or sign in again.", "warning", "Reconnect recommended");
         });
 
         socket.on("server:locations:snapshot", applyBatch);
         socket.on("server:locations:batch", applyBatch);
-        socket.on("server:location:remove", ({userId}) => removeMarker(userId));
+        socket.on("server:location:remove", ({ userId }) => removeMarker(userId));
       }
 
       function renderAuthState() {
@@ -389,15 +610,23 @@
           loginLink.hidden = false;
           signedInName.hidden = true;
           logoutButton.hidden = true;
-          setStatus("Viewing only", "You can view others' locations. Login to share your location.");
+          authHint.textContent = "Sign in with Google to share your live location with others.";
+          setStatus("Viewing only", "You can view others' locations. Login to share your location.", "neutral", "Public view mode");
           return;
         }
 
         loginLink.hidden = true;
         signedInName.hidden = false;
-        signedInName.innerHTML = `${currentUser.name}${currentUser.email ? `<span>${currentUser.email}</span>` : ""}`;
+        signedInName.innerHTML = `
+          ${currentUser.picture ? `<img src="${currentUser.picture}" alt="${currentUser.name}" />` : ""}
+          <div>
+            <strong>${currentUser.name}</strong>
+            ${currentUser.email ? `<span>${currentUser.email}</span>` : ""}
+          </div>
+        `;
         logoutButton.hidden = false;
-        setStatus("Location sharing active", "Your location is being shared.");
+        authHint.textContent = "You’re signed in and your location updates automatically.";
+        setStatus("Location sharing active", "Your location is being shared.", "success", "Live updates enabled");
       }
 
 
