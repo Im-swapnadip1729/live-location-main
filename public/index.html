@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Location Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    [hidden] {
+      display: none !important;
+    }
+
+    :root {
+      color-scheme: dark;
+      --panel-bg: rgba(23, 23, 23, 0.85);
+      --panel-border: rgba(62, 207, 142, 0.25);
+      --panel-fg: #EDEDED;
+      --accent: #3ECF8E;
+      --accent-hover: #2FB379;
+      --muted: #A1A1AA;
+      --bg-dark: #121212;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg-dark);
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-dark);
+    }
+
+    /* Dark mode for Leaflet map tiles */
+    .leaflet-layer,
+    .leaflet-control-zoom-in,
+    .leaflet-control-zoom-out,
+    .leaflet-control-attribution {
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+    }
+
+    #statusBar {
+      position: absolute;
+      top: 24px;
+      left: 24px;
+      z-index: 1000;
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: var(--panel-bg);
+      color: var(--panel-fg);
+      min-width: 260px;
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: all 0.3s ease;
+    }
+
+    #statusBar strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    #statusBar small {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    #authPanel {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+      pointer-events: auto;
+      animation: floatIn 400ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #authCard {
+      pointer-events: auto;
+      width: min(90vw, 300px);
+      padding: 24px;
+      border-radius: 16px;
+      background: var(--panel-bg);
+      color: var(--panel-fg);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+      text-align: center;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    #signedInName {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--panel-fg);
+    }
+
+    #signedInName span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-top: 4px;
+    }
+
+    #authCard a,
+    #authCard button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    #loginLink {
+      background: var(--accent);
+      color: #000;
+    }
+
+    #loginLink:hover {
+      background: var(--accent-hover);
+    }
+
+    #logoutButton {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--panel-fg);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    #logoutButton:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    @keyframes floatIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.95);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <div id="map"></div>
+
+    <div id="statusBar">
+      <strong id="statusTitle">Checking authentication...</strong>
+      <small id="statusText">Please wait.</small>
+    </div>
+
+    <div id="authPanel" hidden>
+      <div id="authCard">
+        <a id="loginLink" href="/auth/google">Login with Google</a>
+        <div id="signedInName" hidden></div>
+        <button id="logoutButton" type="button" hidden>Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const statusTitle = document.getElementById("statusTitle");
+      const statusText = document.getElementById("statusText");
+      const authPanel = document.getElementById("authPanel");
+      const authCard = document.getElementById("authCard");
+      const loginLink = document.getElementById("loginLink");
+      const logoutButton = document.getElementById("logoutButton");
+      const signedInName = document.getElementById("signedInName");
+
+      const map = L.map("map").setView([0, 0], 2);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; OpenStreetMap contributors',
+      }).addTo(map);
+
+      const myIcon = L.icon({
+        iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+      });
+
+      const peerIcon = L.icon({
+        iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+      });
+
+      const markers = new Map();
+      let currentUser = null;
+      let socket = null;
+      let locationTimer = null;
+      let locationInFlight = false;
+
+      function setStatus(title, text) {
+        statusTitle.textContent = title;
+        statusText.textContent = text;
+      }
+
+      function buildPopup(location) {
+        const isMe = currentUser && location.userId === currentUser.id;
+        const label = isMe ? "You" : location.userName;
+        return `<strong>${label}</strong><br>${location.userEmail}`;
+      }
+
+      function upsertMarker(location) {
+        if (!location || typeof location.lat !== "number" || typeof location.lng !== "number") {
+          return;
+        }
+
+        const isMe = currentUser && location.userId === currentUser.id;
+        const icon = isMe ? myIcon : peerIcon;
+        const latlng = [location.lat, location.lng];
+        const marker = markers.get(location.userId);
+
+        if (marker) {
+          marker.setLatLng(latlng);
+          marker.setIcon(icon);
+          marker.setPopupContent(buildPopup(location));
+          return;
+        }
+
+        const newMarker = L.marker(latlng, {icon}).addTo(map);
+        newMarker.bindPopup(buildPopup(location));
+        markers.set(location.userId, newMarker);
+      }
+
+      function removeMarker(userId) {
+        const marker = markers.get(userId);
+        if (!marker) {
+          return;
+        }
+
+        map.removeLayer(marker);
+        markers.delete(userId);
+      }
+
+      function applyBatch(batch) {
+        if (!batch || !Array.isArray(batch.locations)) {
+          return;
+        }
+
+        batch.locations.forEach(upsertMarker);
+      }
+
+      async function loadCurrentUser() {
+        const response = await fetch("/auth/me", {
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          return null;
+        }
+
+        const data = await response.json();
+        return data.user ?? null;
+      }
+
+      function startSendingLocation() {
+        if (!navigator.geolocation) {
+          setStatus("Geolocation unavailable", "Your browser does not support location sharing.");
+          return;
+        }
+
+        const sendLocation = () => {
+          if (!socket || !socket.connected || locationInFlight) {
+            return;
+          }
+
+          locationInFlight = true;
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              const lat = position.coords.latitude;
+              const lng = position.coords.longitude;
+              const payload = {
+                eventId: crypto.randomUUID(),
+                lat,
+                lng,
+                recordedAt: new Date().toISOString(),
+              };
+
+              socket.emit("client:location:update", payload);
+
+              upsertMarker({
+                userId: currentUser.id,
+                userName: currentUser.name,
+                userEmail: currentUser.email,
+                userPicture: currentUser.picture ?? null,
+                lat,
+                lng,
+              });
+
+              map.setView([lat, lng], 15);
+              locationInFlight = false;
+            },
+            (error) => {
+              locationInFlight = false;
+              console.error("Geolocation error:", error);
+
+              let message = "Unable to get your location.";
+              if (error.code === error.PERMISSION_DENIED) {
+                message = "Location permission denied.";
+              } else if (error.code === error.POSITION_UNAVAILABLE) {
+                message = "Location unavailable.";
+              } else if (error.code === error.TIMEOUT) {
+                message = "Location request timed out.";
+              }
+
+              setStatus("Location sharing paused", message);
+            },
+            {
+              enableHighAccuracy: true,
+              timeout: 10000,
+              maximumAge: 0,
+            }
+          );
+        };
+
+        sendLocation();
+        locationTimer = setInterval(sendLocation, 10000);
+      }
+
+      function connectSocket() {
+        socket = io({withCredentials: true});
+
+        socket.on("connect", () => {
+          if (currentUser) {
+            setStatus("Location sharing active", "Your location is being shared.");
+            if (!locationTimer) {
+              startSendingLocation();
+            }
+          } else {
+            setStatus("Connected (view only)", "You are viewing others' public locations.");
+          }
+        });
+
+        socket.on("connect_error", (error) => {
+          console.error("Socket connection error:", error);
+          setStatus("Socket connection failed", "Please refresh or sign in again.");
+        });
+
+        socket.on("server:locations:snapshot", applyBatch);
+        socket.on("server:locations:batch", applyBatch);
+        socket.on("server:location:remove", ({userId}) => removeMarker(userId));
+      }
+
+      function renderAuthState() {
+        authPanel.hidden = false;
+
+        if (!currentUser) {
+          loginLink.hidden = false;
+          signedInName.hidden = true;
+          logoutButton.hidden = true;
+          setStatus("Viewing only", "You can view others' locations. Login to share your location.");
+          return;
+        }
+
+        loginLink.hidden = true;
+        signedInName.hidden = false;
+        signedInName.innerHTML = `${currentUser.name}${currentUser.email ? `<span>${currentUser.email}</span>` : ""}`;
+        logoutButton.hidden = false;
+        setStatus("Location sharing active", "Your location is being shared.");
+      }
+
+
+      async function initialize() {
+        currentUser = await loadCurrentUser();
+
+        logoutButton.addEventListener("click", async () => {
+          await fetch("/auth/logout", {
+            method: "POST",
+            credentials: "include",
+          });
+          window.location.reload();
+        });
+
+        renderAuthState();
+
+        connectSocket();
+      }
+
+      void initialize();
+    });
+  </script>
+</body>
+
+</html>
